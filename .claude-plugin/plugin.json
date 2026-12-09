@@ -1,0 +1,61 @@
+{
+  "name": "freshdesk",
+  "version": "0.3.0",
+  "description": "Work Freshdesk tickets from Claude Code: read threads, draft and send replies with attachments, post internal notes, set any status (including custom ones), and reuse past resolutions. Ships with safe-by-default reply rules, a ticket workflow and a read-only triage agent.",
+  "author": { "name": "Manav Agrawal" },
+  "homepage": "https://github.com/manavagrawal4/freshdesk-mcp",
+  "repository": "https://github.com/manavagrawal4/freshdesk-mcp",
+  "license": "MIT",
+  "keywords": ["freshdesk", "helpdesk", "support", "tickets", "mcp"],
+  "userConfig": {
+    "freshdesk_domain": {
+      "type": "string",
+      "title": "Freshdesk domain",
+      "description": "Your helpdesk domain, e.g. yourcompany.freshdesk.com.",
+      "required": true
+    },
+    "freshdesk_api_key": {
+      "type": "string",
+      "title": "Freshdesk API key",
+      "description": "Freshdesk → your avatar → Profile settings → View API key.",
+      "required": true,
+      "sensitive": true
+    },
+    "signature_name": {
+      "type": "string",
+      "title": "Reply signature name",
+      "description": "Name to sign customer replies with. Empty: your first name from 'Your assignee name', else the API key's agent.",
+      "default": ""
+    },
+    "assignee_field": {
+      "type": "string",
+      "title": "Assignee custom field (optional)",
+      "description": "Only if tickets are routed to a shared agent and the real owner is kept in a custom dropdown: its internal name, e.g. cf_assigned_to. Empty: 'my tickets' = tickets assigned to the API key's agent.",
+      "default": ""
+    },
+    "assignee_name": {
+      "type": "string",
+      "title": "Your assignee name (optional)",
+      "description": "Your value in that assignee dropdown, exactly as it appears. Needed only with an assignee field.",
+      "default": ""
+    },
+    "category_field": {
+      "type": "string",
+      "title": "Category field(s) for patterns (optional)",
+      "description": "Custom field(s), comma-separated, recorded as the category of each resolution pattern. Empty: the ticket's Type.",
+      "default": ""
+    },
+    "product_field": {
+      "type": "string",
+      "title": "Product field (optional)",
+      "description": "Custom field recorded as the product of each resolution pattern.",
+      "default": ""
+    },
+    "issue_field": {
+      "type": "string",
+      "title": "Issue field (optional)",
+      "description": "Custom field recorded as the issue / query type of each resolution pattern.",
+      "default": ""
+    }
+  }
+}

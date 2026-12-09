@@ -1,0 +1,12 @@
+{
+  "name": "freshdesk-mcp",
+  "owner": { "name": "Manav Agrawal" },
+  "description": "Freshdesk tools for Claude Code",
+  "plugins": [
+    {
+      "name": "freshdesk",
+      "source": "./",
+      "description": "Freshdesk MCP server with reply rules, a ticket workflow and a triage agent"
+    }
+  ]
+}

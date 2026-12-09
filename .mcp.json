@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "freshdesk": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/run_server.sh",
+      "env": {
+        "FRESHDESK_DOMAIN": "${user_config.freshdesk_domain}",
+        "FRESHDESK_API_KEY": "${user_config.freshdesk_api_key}",
+        "FRESHDESK_SIGNATURE_NAME": "${user_config.signature_name}",
+        "FRESHDESK_ASSIGNEE_FIELD": "${user_config.assignee_field}",
+        "FRESHDESK_DEFAULT_ASSIGNEE_NAME": "${user_config.assignee_name}",
+        "FRESHDESK_CATEGORY_FIELD": "${user_config.category_field}",
+        "FRESHDESK_PRODUCT_FIELD": "${user_config.product_field}",
+        "FRESHDESK_ISSUE_FIELD": "${user_config.issue_field}",
+        "FRESHDESK_VENV_DIR": "${CLAUDE_PLUGIN_DATA}/venv"
+      }
+    }
+  }
+}
