@@ -1,12 +1,20 @@
 {
   "name": "freshdesk",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Work Freshdesk tickets from Claude Code: read threads, draft and send replies with attachments, post internal notes, set any status (including custom ones), and reuse past resolutions. Ships with safe-by-default reply rules, a ticket workflow and a read-only triage agent.",
-  "author": { "name": "Manav Agrawal" },
+  "author": {
+    "name": "Manav Agrawal"
+  },
   "homepage": "https://github.com/manavagrawal4/freshdesk-mcp",
   "repository": "https://github.com/manavagrawal4/freshdesk-mcp",
   "license": "MIT",
-  "keywords": ["freshdesk", "helpdesk", "support", "tickets", "mcp"],
+  "keywords": [
+    "freshdesk",
+    "helpdesk",
+    "support",
+    "tickets",
+    "mcp"
+  ],
   "userConfig": {
     "freshdesk_domain": {
       "type": "string",
@@ -55,6 +63,18 @@
       "type": "string",
       "title": "Issue field (optional)",
       "description": "Custom field recorded as the issue / query type of each resolution pattern.",
+      "default": ""
+    },
+    "require_rca": {
+      "type": "string",
+      "title": "Require an RCA note before resolving (optional)",
+      "description": "\"true\": resolving or closing a ticket fails until it has a private note containing the root cause. Empty or \"false\": off.",
+      "default": ""
+    },
+    "rca_markers": {
+      "type": "string",
+      "title": "RCA note markers (optional)",
+      "description": "Comma-separated phrases that mark a private note as an RCA. Default: root cause.",
       "default": ""
     }
   }

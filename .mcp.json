@@ -11,6 +11,8 @@
         "FRESHDESK_CATEGORY_FIELD": "${user_config.category_field}",
         "FRESHDESK_PRODUCT_FIELD": "${user_config.product_field}",
         "FRESHDESK_ISSUE_FIELD": "${user_config.issue_field}",
+        "FRESHDESK_REQUIRE_RCA": "${user_config.require_rca}",
+        "FRESHDESK_RCA_MARKERS": "${user_config.rca_markers}",
         "FRESHDESK_VENV_DIR": "${CLAUDE_PLUGIN_DATA}/venv"
       }
     }

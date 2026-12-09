@@ -19,3 +19,6 @@ After that, follow `freshdesk-rules`:
   `status="resolved"` and a concrete `resolution_summary` so the team's pattern base grows.
 - If `validate_ticket_fields` flags a missing Category, offer to set it with `set_custom_fields`
   once the user confirms the value.
+
+If a scheduled digest exists (`~/.local/share/freshdesk-mcp/triage/latest.md`, from
+`daily-triage`), offer to start from it instead of re-investigating.

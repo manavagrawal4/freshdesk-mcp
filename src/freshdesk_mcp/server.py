@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import logging
 import os
+import time
 from datetime import datetime, timezone
 
 from mcp.server.fastmcp import FastMCP
@@ -28,10 +31,11 @@ logger = logging.getLogger(__name__)
 SERVER_INSTRUCTIONS = """\
 Rules for working with Freshdesk tickets through these tools:
 
-1. Customer-facing replies are draft-first. Show the full reply text in chat and wait. Call
-   reply_to_ticket with confirm=True only after the user separately and explicitly says to send
-   ("send it", "yes send", "go ahead and send"). Asking to draft, reply, reword or edit is not
-   approval to send. After any edit, show the new draft again and wait.
+1. Customer-facing replies are draft-first. Call reply_to_ticket without confirm to get a
+   preview and a preview_token, show the full reply in chat and wait. Send with confirm=True and
+   that preview_token only after the user separately and explicitly says to send ("send it",
+   "yes send", "go ahead and send"). Asking to draft, reply, reword or edit is not approval to
+   send. Any change to the body, recipients or attachments needs a new preview.
 2. Internal notes are not customer-visible. Post with add_internal_note only when the user asks
    to add or post a note; "draft a note" means show it in chat first.
 3. Nothing posted can be edited or deleted through these tools, so get it right before posting.
@@ -41,6 +45,8 @@ Rules for working with Freshdesk tickets through these tools:
 6. Existing CC/BCC recipients are kept automatically by reply_to_ticket; don't drop them.
 7. Status can be any status on the account, by name (see list_statuses), e.g.
    "Waiting on Customer Response". When resolving, pass a concrete resolution_summary.
+   If the server requires an RCA, resolving fails until the ticket has a private note with the
+   root cause: draft one, show it, post it when the user says so, then resolve.
 8. Attach files with `attachments` (local paths) or `attachment_urls` (e.g. an attachment url
    from get_ticket, to forward it). Those urls expire after a few hours.
 """
@@ -58,6 +64,11 @@ _status_codes: dict[str, int] = dict(BUILTIN_STATUS_CODE)
 _status_labels: dict[int, str] = dict(STATUS_MAP)
 _statuses_loaded = False
 _me: dict | None = None
+
+# Reply previews this server process has shown: token -> expiry (epoch seconds). A send must
+# present the token of a preview with identical content, so nothing goes out unseen.
+PREVIEW_TTL_SECONDS = 60 * 60
+_previews: dict[str, float] = {}
 
 
 def get_client() -> FreshdeskClient:
@@ -307,6 +318,29 @@ async def get_ticket(ticket_id: int, include_conversation: bool = True) -> dict:
 PRIORITY_CODE = {v.lower(): k for k, v in PRIORITY_MAP.items()}
 
 
+def _has_rca_note(conversations: list[dict]) -> bool:
+    markers = config.rca_markers()
+    for c in conversations:
+        if not c.get("private"):
+            continue
+        body = strip_html(c.get("body") or c.get("body_text")).lower()
+        if any(m in body for m in markers):
+            return True
+    return False
+
+
+async def _ensure_rca_note(ticket_id: int) -> None:
+    conversations = await get_client().get_ticket_conversations(ticket_id)
+    if not _has_rca_note(conversations):
+        raise ValueError(
+            f"Ticket {ticket_id} has no RCA note, so it can't be resolved or closed. Draft a "
+            "detailed RCA (what happened, where we looked, timeline, root cause, fix, prevention, "
+            "open points), show it to the user, post it with add_internal_note when they say so, "
+            f"then resolve again. A private note counts as an RCA when it contains: "
+            f"{', '.join(repr(m) for m in config.rca_markers())}."
+        )
+
+
 @mcp.tool()
 async def update_ticket_status(
     ticket_id: int,
@@ -329,6 +363,10 @@ async def update_ticket_status(
             ticket's Category/Product/Query Type plus this summary are
             automatically saved to the local resolution-patterns knowledge
             base (see find_resolution_patterns) — no separate step needed.
+
+    When the server is set to require an RCA (FRESHDESK_REQUIRE_RCA), resolving
+    or closing fails unless the ticket has a private note containing the root
+    cause (FRESHDESK_RCA_MARKERS, default "root cause").
     """
     if not status and not priority:
         raise ValueError("Pass at least one of status or priority.")
@@ -338,6 +376,8 @@ async def update_ticket_status(
         code = await _resolve_status(status)
         fields["status"] = code
         resolving = code in RESOLVED_STATUS_CODES
+    if resolving and config.require_rca():
+        await _ensure_rca_note(ticket_id)
     if priority:
         code = PRIORITY_CODE.get(priority.lower())
         if not code:
@@ -435,6 +475,44 @@ async def _collect_attachments(
     return files
 
 
+def _preview_token(ticket_id: int, body: str, cc, bcc, files: list[Attachment] | None) -> str:
+    payload = {
+        "ticket_id": ticket_id,
+        "body": body,
+        "cc": cc,
+        "bcc": bcc,
+        "files": [[f.name, hashlib.sha256(f.content).hexdigest()] for f in files or []],
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _remember_preview(token: str) -> None:
+    now = time.time()
+    for t, expiry in list(_previews.items()):
+        if expiry < now:
+            del _previews[t]
+    _previews[token] = now + PREVIEW_TTL_SECONDS
+
+
+def _ensure_previewed(token: str | None, expected: str) -> None:
+    if not token:
+        raise ValueError(
+            "Not sent: confirm=True needs the preview_token from a preview of this exact reply. "
+            "Call reply_to_ticket without confirm, show the preview to the user, and send only "
+            "after they approve it."
+        )
+    if token != expected:
+        raise ValueError(
+            "Not sent: the body, recipients or attachments differ from the preview this token "
+            "belongs to. Make a new preview, show it to the user and get approval again."
+        )
+    if _previews.get(token, 0) < time.time():
+        raise ValueError(
+            "Not sent: this preview has expired or was made in another session. Make a new "
+            "preview, show it to the user and get approval again."
+        )
+
+
 def _describe_attachments(files: list[Attachment] | None) -> list[dict] | None:
     if not files:
         return None
@@ -450,6 +528,7 @@ async def reply_to_ticket(
     attachments: list[str] | None = None,
     attachment_urls: list[str] | None = None,
     confirm: bool = False,
+    preview_token: str | None = None,
 ) -> dict:
     """Preview, then send, a public reply to the ticket's requester (visible to the customer).
 
@@ -478,6 +557,9 @@ async def reply_to_ticket(
             another ticket. Those links expire a few hours after get_ticket.
         confirm: Must be explicitly True to actually send. False (default)
             only returns a preview.
+        preview_token: Required with confirm=True: the token returned by the
+            preview of this exact reply (same body, recipients, attachments),
+            made in this session within the last hour.
 
     Attachments together must be 20 MB or less. The preview downloads and
     checks them, so a bad path or expired link shows up before sending.
@@ -489,15 +571,18 @@ async def reply_to_ticket(
     existing_bcc = ticket.get("ticket_bcc_emails") or []
     merged_cc = sorted(set((cc_emails or []) + existing_cc)) or None
     merged_bcc = sorted(set((bcc_emails or []) + existing_bcc)) or None
+    token = _preview_token(ticket_id, body, merged_cc, merged_bcc, files)
 
     if not confirm:
+        _remember_preview(token)
         return {
             "status": "PREVIEW_ONLY_NOT_SENT",
             "message": (
                 "Nothing was sent. Show this exact body and recipient list to the human user "
                 "and wait for their explicit approval to send. Only call reply_to_ticket again "
-                "with confirm=True, after that approval, to actually send it."
+                "with confirm=True and this preview_token, after that approval, to send it."
             ),
+            "preview_token": token,
             "ticket_id": ticket_id,
             "body": body,
             "cc_emails": merged_cc,
@@ -505,9 +590,11 @@ async def reply_to_ticket(
             "attachments": _describe_attachments(files),
         }
 
+    _ensure_previewed(preview_token, token)
     reply = await get_client().reply_to_ticket(
         ticket_id, body, cc_emails=merged_cc, bcc_emails=merged_bcc, attachments=files
     )
+    _previews.pop(token, None)
     return {"id": reply.get("id"), "ticket_id": ticket_id, "created_at": reply.get("created_at")}
 
 

@@ -45,9 +45,9 @@ Update with `/plugin marketplace update freshdesk-mcp`.
 | `list_tickets` | Your tickets by default (`assigned_to="me"`); filter by any status name |
 | `search_tickets` | Freshdesk query syntax, e.g. `status:2 AND priority:>2` |
 | `get_ticket` | Ticket, full thread, CC/BCC, attachments with download links |
-| `reply_to_ticket` | Preview with `confirm=False`, send with `confirm=True`. Keeps existing CC/BCC. Attach local files (`attachments`) or forward files by URL (`attachment_urls`); 20 MB total |
+| `reply_to_ticket` | Preview with `confirm=False`, send with `confirm=True` plus the preview's `preview_token` (the server refuses a send whose content differs from the preview). Keeps existing CC/BCC. Attach local files (`attachments`) or forward files by URL (`attachment_urls`); 20 MB total |
 | `add_internal_note` | Private note, same attachment options |
-| `update_ticket_status` | Any status on the account by name or code, e.g. `Waiting on Customer Response`; priority; records a resolution pattern when resolving |
+| `update_ticket_status` | Any status on the account by name or code, e.g. `Waiting on Customer Response`; priority; records a resolution pattern when resolving; optionally refuses to resolve without an RCA note |
 | `list_statuses` | All statuses, including custom ones |
 | `set_custom_fields` | Set custom fields by internal name |
 | `validate_ticket_fields` | Required fields still missing before close |
@@ -77,6 +77,8 @@ A short version of the rules is also sent as MCP server instructions, so they ap
 | Assignee custom field | `FRESHDESK_ASSIGNEE_FIELD` | See below |
 | Your assignee name | `FRESHDESK_DEFAULT_ASSIGNEE_NAME` | See below |
 | Category / product / issue field | `FRESHDESK_CATEGORY_FIELD`, `FRESHDESK_PRODUCT_FIELD`, `FRESHDESK_ISSUE_FIELD` | Custom fields recorded on each resolution pattern. Comma-separated fallbacks allowed. Default category: the ticket Type |
+| Require an RCA note | `FRESHDESK_REQUIRE_RCA` | `true`: resolving/closing fails until the ticket has a private note containing a marker |
+| RCA note markers | `FRESHDESK_RCA_MARKERS` | Comma-separated, case-insensitive; default `root cause` |
 | | `FRESHDESK_PLAYBOOK_DIR` | Where the patterns file lives (default `~/.local/share/freshdesk-mcp`) |
 
 **Who is "me"?** By default, tickets assigned (in Freshdesk) to the agent that owns the API key.
@@ -103,6 +105,27 @@ into proposed rule and skill changes. The digest holds customer data and stays o
 
 Claude Code deletes transcripts after 30 days by default; raise `cleanupPeriodDays` in
 `~/.claude/settings.json` to learn from more history.
+
+## Morning triage on a schedule (macOS)
+
+`scripts/daily_triage.sh` runs the `daily-triage` skill with `claude -p` and saves a digest of your
+open tickets: what's new, what was checked, the likely cause, a draft reply and a draft RCA for
+each. It can only read. Write tools, Bash, Edit and Write are denied, and nothing outside the
+allow list can run, so every reply and note still goes through you.
+
+```bash
+scripts/schedule_daily_triage.sh install 09:30   # weekdays, via launchd
+scripts/schedule_daily_triage.sh run             # once, now
+open ~/.local/share/freshdesk-mcp/triage/latest.md
+```
+
+If the run needs files in `~/Documents`, `~/Desktop` or `~/Downloads` (a code repo, a playbook),
+macOS blocks scheduled jobs from reading them: add `/bin/bash` under System Settings → Privacy &
+Security → Full Disk Access. Otherwise the log shows `Operation not permitted`.
+
+Settings live in `~/.config/freshdesk-mcp/triage.env` (see the top of `daily_triage.sh`): the folder
+to run in (e.g. your code repo), extra read-only tools such as a log search, an org prompt file
+and a spend cap (`TRIAGE_BUDGET_USD`, default 5).
 
 ## Without the plugin
 

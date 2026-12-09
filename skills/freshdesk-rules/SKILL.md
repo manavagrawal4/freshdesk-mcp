@@ -19,6 +19,9 @@ deleted, and formatting that reached customers broken. Follow them every time.
 - Approval covers the draft that was shown, on that ticket only. A new draft needs a new "send it".
 - Before sending, check the preview (`confirm=False`) for recipients and attachments. Existing CC
   and BCC are kept automatically; don't remove them unless asked.
+- The server enforces this: a send needs the `preview_token` of a preview with the same body,
+  recipients and attachments, made in this session within the hour. If anything changed, preview
+  again and get a new "send it". Never work around a refused send.
 
 ## 2. Internal notes
 

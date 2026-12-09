@@ -77,3 +77,14 @@ def playbook_dir() -> Path:
     if explicit:
         return Path(explicit).expanduser()
     return Path.home() / ".local" / "share" / "freshdesk-mcp"
+
+
+def require_rca() -> bool:
+    """FRESHDESK_REQUIRE_RCA=true: refuse to resolve or close a ticket that has no RCA note."""
+    return (_env("FRESHDESK_REQUIRE_RCA") or "").lower() in ("1", "true", "yes", "on")
+
+
+def rca_markers() -> list[str]:
+    """Phrases that mark a private note as an RCA (case-insensitive, any one is enough).
+    FRESHDESK_RCA_MARKERS as a comma list; default "root cause"."""
+    return [m.lower() for m in _env_list("FRESHDESK_RCA_MARKERS")] or ["root cause"]
