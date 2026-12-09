@@ -35,6 +35,7 @@ Update with `/plugin marketplace update freshdesk-mcp`.
 - "Resolve it: refund was processed on 3 Dec" (saves a resolution pattern).
 - `/freshdesk:triage-tickets`: summarizes your open tickets and drafts replies, read-only.
 - "How have we solved 'payment not reflecting' before?"
+- "Learn from how we've worked our tickets": proposes rule and playbook updates from your history.
 
 ## Tools
 
@@ -61,6 +62,7 @@ Update with `/plugin marketplace update freshdesk-mcp`.
 | `freshdesk-rules` | Draft-first replies, internal notes, HTML formatting, signatures, statuses, attachments, privacy. Loaded before any write. |
 | `handle-ticket` | One ticket end to end: read → precedent → investigate → report → note → reply → status |
 | `triage-tickets` | Runs the `freshdesk-triage` agent over your open tickets |
+| `learn-from-history` | Reads your past Claude Code sessions (locally), finds recurring ticket types, fixes and the corrections you made, and proposes rule and skill updates |
 | `freshdesk-triage` agent | Read-only: can investigate and draft, can't send or change anything |
 
 A short version of the rules is also sent as MCP server instructions, so they apply in any client.
@@ -91,6 +93,16 @@ stays on your machine and is never committed. To seed it from past resolved tick
 ```bash
 <venv>/bin/python scripts/bootstrap_patterns.py
 ```
+
+## Learning from your own history
+
+`scripts/mine_claude_history.py` (standard library only) reads your Claude Code transcripts and
+writes a per-ticket digest to `~/.local/share/freshdesk-mcp/history-digest.md`: what was asked,
+tools used, corrections, and what was sent and resolved. The `learn-from-history` skill turns it
+into proposed rule and skill changes. The digest holds customer data and stays on your machine.
+
+Claude Code deletes transcripts after 30 days by default; raise `cleanupPeriodDays` in
+`~/.claude/settings.json` to learn from more history.
 
 ## Without the plugin
 

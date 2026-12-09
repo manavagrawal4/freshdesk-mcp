@@ -1,6 +1,6 @@
 {
   "name": "freshdesk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Work Freshdesk tickets from Claude Code: read threads, draft and send replies with attachments, post internal notes, set any status (including custom ones), and reuse past resolutions. Ships with safe-by-default reply rules, a ticket workflow and a read-only triage agent.",
   "author": { "name": "Manav Agrawal" },
   "homepage": "https://github.com/manavagrawal4/freshdesk-mcp",

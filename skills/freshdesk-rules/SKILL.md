@@ -45,6 +45,13 @@ deleted, and formatting that reached customers broken. Follow them every time.
   where (query, table, log), what was found with IDs and timestamps (say the timezone), the root
   cause, what was changed, and what is still open.
 - Don't state guesses as facts in either. Mark them as "likely" and say what would confirm them.
+- **Root-cause write-ups (RCA)** must read as if a person investigated it. Open with one short
+  plain paragraph: what happened, to whom, when, and why. Put the timeline and IDs after it, then
+  prevention. Keep it skimmable; a wall of detail is not an RCA.
+- **Say where every fact came from** (which log, query, export or screen). Don't claim something
+  wasn't in the logs unless you searched for it, and don't assume what the user did or didn't check.
+- **Check prevention ideas against the current code** before proposing them. Something "we should
+  add" may already exist.
 
 ## 5. Status and fields
 

@@ -1,6 +1,6 @@
 [project]
 name = "freshdesk-mcp"
-version = "0.3.0"
+version = "0.4.0"
 description = "MCP server and Claude Code plugin for working Freshdesk tickets"
 license = "MIT"
 requires-python = ">=3.10"
